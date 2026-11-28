@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
 """Trabalho final de Avaliacao de Desempenho - UECE (2026.2).
 
 Modelo de plataforma IoT baseada em Fog, conforme a Figura 2 do enunciado.
