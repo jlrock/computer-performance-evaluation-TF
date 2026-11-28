@@ -1,174 +1,143 @@
-# Trabalho Final — Avaliação de Desempenho Computacional | UECE 2026.2
+# Modelagem de Desempenho de uma Plataforma IoT baseada em Fog Computing
 
-Projeto desenvolvido como trabalho final da disciplina **Avaliação de Desempenho Computacional**, do curso de Ciência da Computação da Universidade Estadual do Ceará (UECE), ministrada pelo professor JEB Maia.
+Trabalho final da disciplina **Avaliação de Desempenho Computacional** — Ciência da Computação, Universidade Estadual do Ceará (UECE), 2026.2.
 
-O objetivo é modelar e avaliar o desempenho de uma **plataforma IoT baseada em Fog Computing**, utilizando técnicas de Teoria das Filas, redes de filas abertas, análise aproximada e simulação de eventos discretos por meio da biblioteca **LINE Solver**.
+O projeto modela uma plataforma IoT com 10 nós Fog, um servidor Cloud e um servidor A&F como **rede de filas aberta**, e avalia o seu desempenho com o **LINE Solver**, comparando a análise aproximada (MVA-QNA) com a simulação de eventos discretos (LDES).
 
-## Objetivos
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![LINE Solver](https://img.shields.io/badge/LINE%20Solver-line--solver-informational)
 
-O projeto contempla duas questões principais:
+---
 
-- **Q1 — Modelo com uma classe:** análise de uma plataforma IoT composta por 10 nós Fog, um servidor Cloud e um servidor A&F, utilizando filas M/M/1 para os nós Fog e M/M/∞ para os servidores Cloud e A&F.
-- **Q2 — Modelo com três classes:** extensão do modelo original para contemplar três classes de requisições, permitindo analisar o comportamento do sistema com diferentes fluxos de chegada e taxas de serviço.
+## Visão geral
 
-Para ambas as questões, são avaliadas as seguintes métricas de desempenho:
+| Questão | Descrição |
+|---|---|
+| **Q1** | Uma classe de requisições (C1). Filas M/M/1 nos nós Fog e M/M/∞ no Cloud e no A&F. |
+| **Q2** | Extensão para três classes (C1, C2, C3), com fluxos adicionais e taxas de serviço próprias. |
 
-- **L:** número médio de requisições no sistema.
-- **L_fog:** número médio de requisições nos nós Fog.
-- **T:** tempo médio de permanência das requisições no sistema.
+Métricas avaliadas em função da taxa externa total de chegada **γ**:
 
-Os resultados são analisados em função da taxa total de chegada externa (\(\gamma\)).
+- **L** — número médio de requisições no sistema;
+- **L_fog** — número médio de requisições nos nós Fog;
+- **T** — tempo médio no sistema, obtido pela Lei de Little (T = L / γ).
 
-## Tecnologias e bibliotecas
+## Modelo
 
-- **Python 3.11 ou superior:** linguagem de programação utilizada.
-- **LINE Solver 3.0.9:** modelagem, análise de desempenho e simulação de redes de filas.
-- **NumPy:** operações matemáticas e manipulação de dados numéricos.
-- **Pandas:** organização, processamento e exportação dos resultados.
-- **Matplotlib:** geração dos gráficos de desempenho.
+```mermaid
+flowchart LR
+    S([Chegadas externas]) -->|γᵢ| F["Fog 1 … Fog 10<br/>(M/M/1)"]
+    F -->|"p = 0,5"| A["A&F<br/>(M/M/∞)"]
+    F -->|"1 − p = 0,5"| C["Cloud<br/>(M/M/∞)"]
+    C -->|"q = 0,05 por Fog"| F
+    C -->|"1 − 10q = 0,5"| A
+    A --> E([Saída])
+```
 
-## Estrutura do projeto
+**Parâmetros adotados**
+
+| Parâmetro | Valor |
+|---|---|
+| Nós Fog | 10 |
+| Taxa externa por Fog (C1) | x = 1, …, 10 → γ = 10x (10 a 100) |
+| Taxas de serviço Fog (C1) | 25, 26, 25, 24, 26, 27, 25, 25, 24, 26 |
+| Taxa de serviço Cloud e A&F | 200 |
+| Fog → A&F / Fog → Cloud | 0,5 / 0,5 |
+| Cloud → cada Fog | 0,05 (restante, 0,5, segue para A&F) |
+| Q2 — C2 | 2 fluxos de λ = 5 (Fog 1 e Fog 2), μ = 40 |
+| Q2 — C3 | 2 fluxos de λ = 4 (Fog 3 e Fog 4), μ = 50 |
+
+Na Q2, γ_total = 10x + 18, variando de 28 a 118.
+
+## Métodos de avaliação
+
+- **MVA-QNA** — Mean Value Analysis com *Queueing Network Analyzer*, aproximação analítica de dois momentos para redes abertas.
+- **LDES** — simulação de eventos discretos do LINE, com descarte de aquecimento (MSER-5) e intervalos de confiança (OBM).
+
+O script calcula as métricas somando o `QLen` por estação (Fog, Cloud e A&F; Source e Sink são excluídos) e reporta a diferença relativa entre MVA-QNA e LDES.
+
+## Estrutura do repositório
 
 ```text
-computer-performance-evaluation-TF/
-│
-├── Trabalho_Final_Avaliacao_Desempenho_UECE.docx
-│
-├── trab_final_line_solver.py
-│
-├── dados_referencia/
-│   ├── ...
-│
-├── graficos/
-│   ├── ...
-│
+.
+├── trab_final.py        # Modelos Q1/Q2, MVA-QNA, LDES e geração de gráficos
+├── doc/
+│   └── Relatorio.pdf    # Relatório completo: equações de tráfego, tabelas e discussão
+├── graficos/            # Curvas de L, L_fog e T (Q1 e Q2)
 └── README.md
 ```
 
-### Descrição dos arquivos
+## Instalação
 
-| Arquivo / Diretório | Descrição |
-|---|---|
-| `Trabalho_Final_Avaliacao_Desempenho_UECE.docx` | Relatório do trabalho, contendo modelagem matemática, fórmulas, hipóteses, tabelas, gráficos, interpretações e código. |
-| `trab_final_line_solver.py` | Script Python responsável pela implementação dos modelos, análise MVA-QNA e simulação LDES. |
-| `dados_referencia/` | Resultados analíticos e de simulação independente utilizados como referências de verificação. |
-| `graficos/` | Gráficos das métricas L, L_fog e T para as questões Q1 e Q2. |
+Requer **Python 3.11 ou superior**.
 
-## Instalação e configuração
-
-### 1. Pré-requisitos
-
-Certifique-se de possuir Python 3.11 ou superior instalado.
-
-Recomenda-se utilizar um ambiente virtual para isolar as dependências do projeto.
-
-### 2. Criar e ativar o ambiente virtual
-
-**Windows (PowerShell):**
-
-```powershell
+```bash
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-**Linux:**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Instalar as dependências
-
-```bash
+source .venv/bin/activate        # Windows (PowerShell): .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install line-solver pandas matplotlib numpy
 ```
 
-### 4. Verificar a instalação do LINE Solver
+## Uso
 
 ```bash
-python -c "import line_solver; print(line_solver.__version__)"
+# Q1 e Q2, com os parâmetros padrão
+python trab_final.py
+
+# Reprodutibilidade explícita
+python trab_final.py --samples 1000000 --seed 20261128
+
+# Apenas uma questão
+python trab_final.py --scenario q1
+python trab_final.py --scenario q2
+
+# Teste rápido
+python trab_final.py --samples 100000
 ```
 
-Caso necessário, consulte também os recursos de instalação disponibilizados pela biblioteca LINE Solver.
+| Opção | Padrão | Descrição |
+|---|---|---|
+| `--scenario` | `all` | `q1`, `q2` ou `all`. |
+| `--samples` | `1000000` | Amostras do LDES por cenário (mínimo de 5.000). |
+| `--seed` | `20261128` | Semente aleatória inicial. |
+| `--output` | `resultados_trabalho_final` | Pasta de saída. |
 
-## Execução do projeto
+**Saídas** (na pasta `--output`):
 
-Execute os comandos a partir do diretório raiz do projeto, onde está localizado o script `trab_final_line_solver.py`.
+- `qN_resultados_LINE.csv` — comparação MVA-QNA × LDES por cenário;
+- `qN_mva_detalhe_xNN.csv` e `qN_ldes_detalhe_xNN.csv` — tabelas por estação e classe;
+- `qN_{l,lfog,t}_vs_gamma.png` — curvas das métricas;
+- `resultados_completos_LINE.csv` — consolidado de Q1 e Q2.
 
-### Executar as duas questões
+## Resultados de referência
 
-```bash
-python trab_final_line_solver.py --samples 1000000 --seed 20261128
-```
+Os valores abaixo vêm das equações de tráfego da Q1 (solução analítica fechada, descrita no relatório).
 
-Essa execução configura:
+| γ | L_fog | L | T |
+|---:|---:|---:|---:|
+| 10 | 0,5571 | 0,6404 | 0,06404 |
+| 50 | 3,5861 | 4,0028 | 0,08006 |
+| 100 | 11,2049 | 12,0383 | 0,12038 |
 
-- 1.000.000 de amostras para cada cenário de simulação;
-- semente aleatória 20261128, para permitir a reprodutibilidade;
-- execução das análises das questões Q1 e Q2;
-- geração dos resultados e gráficos na pasta de saída.
+No maior cenário da Q1 a utilização máxima de um nó Fog é ρ = 0,5556, e na Q2 ρ ≈ 0,672. Ambos os modelos permanecem estáveis em todos os cenários.
 
-### Executar somente a Q1
+| | L | L_fog | T |
+|---|---|---|---|
+| **Q1** | ![Q1 L](graficos/Q1_L_vs_gamma.png) | ![Q1 L_fog](graficos/Q1_Lfog_vs_gamma.png) | ![Q1 T](graficos/Q1_T_vs_gamma.png) |
+| **Q2** | ![Q2 L](graficos/Q2_L_vs_gamma.png) | ![Q2 L_fog](graficos/Q2_Lfog_vs_gamma.png) | ![Q2 T](graficos/Q2_T_vs_gamma.png) |
 
-```bash
-python trab_final_line_solver.py --scenario q1
-```
+> **Nota importante.** Os gráficos em `graficos/` e as tabelas de referência do relatório comparam uma **solução analítica** (Q1) ou **aproximação M/G/1** (Q2) com uma **simulação independente**. Eles **não** são a saída do LINE Solver. Os resultados efetivos de MVA-QNA e LDES são gerados ao executar `trab_final.py`.
 
-### Executar somente a Q2
+## Referências
 
-```bash
-python trab_final_line_solver.py --scenario q2
-```
+- TANG, S. Performance modeling and optimization for a fog-based IoT platform. *IoT*, v. 4, n. 2, p. 183–201, 2023.
+- MENASCÉ, D. A.; ALMEIDA, V. A. F.; DOWDY, L. W. *Capacity Planning and Performance Modeling: From Mainframes to Client-Server Systems*. Prentice-Hall, 1994.
+- LINE Solver — [pacote Python no PyPI](https://pypi.org/project/line-solver/) e [manual do usuário (Python)](https://line-solver.sourceforge.net/doc/LINE-user-python.pdf).
 
-### Personalizar a quantidade de amostras
+## Autoria
 
-```bash
-python trab_final_line_solver.py --samples 500000 --seed 12345
-```
+**Aluno:** João Lucas Simões Rocha da Silveira
 
-Aumentar a quantidade de amostras pode melhorar a precisão estatística da simulação, embora também aumente o tempo de execução.
+**Professor:** Prof. José Everardo Bessa Maia
 
-## Métodos de avaliação
-
-O projeto utiliza dois métodos disponibilizados pelo LINE Solver:
-
-### 1. MVA-QNA
-
-O método **Mean Value Analysis (MVA)**, utilizando a abordagem **Queueing Network Analyzer (QNA)**, é empregado para obter estimativas analíticas das métricas de desempenho da rede.
-
-### 2. LDES
-
-O método **LINE Discrete Event Simulation (LDES)** utiliza simulação de eventos discretos para avaliar o comportamento do sistema ao longo do tempo.
-
-A comparação entre os resultados analíticos e simulados permite avaliar a consistência das estimativas e identificar possíveis diferenças decorrentes das aproximações matemáticas e da variabilidade estatística da simulação.
-
-## Observações metodológicas e hipóteses
-
-Algumas decisões foram necessárias para complementar as informações disponíveis no enunciado:
-
-1. **Material suplementar:** o documento recebido contém somente uma página do enunciado. A folha suplementar mencionada pelo professor não foi disponibilizada.
-
-2. **Distribuição dos fluxos adicionais da Q2:** como o enunciado não especifica em quais nós Fog devem entrar os novos fluxos, foi adotada a seguinte hipótese:
-   - Classe C2: dois fluxos externos direcionados a Fog_1 e Fog_2.
-   - Classe C3: dois fluxos externos direcionados a Fog_3 e Fog_4.
-
-3. **Taxas de serviço Fog:** o enunciado apresenta um intervalo de valores, mas não especifica individualmente a taxa de cada nó. Por isso, foi adotado o vetor de taxas utilizado na configuração numérica do artigo de Tang (2023).
-
-4. **Resultados de referência:** as tabelas e os gráficos de referência incluídos no relatório não devem ser confundidos com resultados efetivamente produzidos pelo LINE Solver. A execução do script no ambiente configurado é necessária para obter as saídas efetivas de MVA-QNA e LDES.
-
-Essas hipóteses devem ser consideradas na interpretação dos resultados.
-
-## Referências bibliográficas
-
-- TANG, Shensheng. Performance modeling and optimization for a fog-based IoT platform. *IoT*, v. 4, n. 2, p. 183–201, 2023.
-- MENASCÉ, Daniel A.; ALMEIDA, Virgilio AF; DOWDY, Larry W. *Capacity Planning and Performance Modeling: From Mainframes to Client-Server Systems*. Prentice-Hall, 1994.
-- LINE Solver. Documentação oficial da biblioteca Python: [Clique aqui](https://line-solver.sourceforge.net/doc/LINE-user-python.pdf)
-
----
-
-**Disciplina:** Avaliação de Desempenho Computacional  
-**Instituição:** Universidade Estadual do Ceará (UECE)  
-**Semestre:** 2026.2  
-**Professor:** JEB Maia
+**Disciplina:** Avaliação de Desempenho Computacional — UECE, 2026.2
